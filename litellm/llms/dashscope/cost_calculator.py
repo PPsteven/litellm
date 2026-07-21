@@ -7,6 +7,7 @@ cached, cache-creation, output, reasoning) is billed at that one tier's rate.
 See https://help.aliyun.com/zh/model-studio/billing-for-model-studio
 """
 
+import logging
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Final
@@ -29,17 +30,22 @@ class TokenBreakdown:
     cache_creation_tokens: int
     completion_tokens: int
     reasoning_tokens: int
+    image_tokens: int
 
     @property
     def total_input_tokens(self) -> int:
-        return self.text_tokens + self.cached_tokens + self.cache_creation_tokens
+        return self.text_tokens + self.cached_tokens + self.cache_creation_tokens + self.image_tokens
 
 
 def _extract_token_breakdown(usage: Usage) -> TokenBreakdown:
     prompt_details: Final = parse_prompt_tokens_details(usage)
     cached_tokens: Final = prompt_details["cache_hit_tokens"]
     cache_creation_tokens: Final = prompt_details["cache_creation_tokens"]
-    text_tokens: Final = max(usage.prompt_tokens - cached_tokens - cache_creation_tokens, 0)
+    image_tokens: Final = prompt_details["image_tokens"]
+    text_tokens: Final = max(
+        usage.prompt_tokens - cached_tokens - cache_creation_tokens - image_tokens,
+        0,
+    )
 
     reasoning_tokens: Final = parse_completion_tokens_details(usage)["reasoning_tokens"]
     completion_tokens: Final = max((usage.completion_tokens or 0) - reasoning_tokens, 0)
@@ -50,6 +56,7 @@ def _extract_token_breakdown(usage: Usage) -> TokenBreakdown:
         cache_creation_tokens=cache_creation_tokens,
         completion_tokens=completion_tokens,
         reasoning_tokens=reasoning_tokens,
+        image_tokens=image_tokens,
     )
 
 
@@ -105,6 +112,12 @@ def _bill(breakdown: TokenBreakdown, rates: TokenRates) -> tuple[float, float]:
     return prompt_cost, completion_cost
 
 
+def _calculate_prompt_cost_embedding(breakdown: TokenBreakdown, model_info: ModelInfo) -> float:
+    text_unit_price: Final = float(model_info.get("input_cost_per_token") or 0.0)
+    image_unit_price: Final = _flat_rate(model_info, "input_cost_per_image_token", "input_cost_per_token")
+    return (breakdown.text_tokens * text_unit_price) + (breakdown.image_tokens * image_unit_price)
+
+
 def cost_per_token(
     model: str,
     usage: Usage,
@@ -126,8 +139,20 @@ def cost_per_token(
     Returns:
         Tuple[float, float] - (prompt_cost_in_usd, completion_cost_in_usd)
     """
-    model_info: Final = get_model_info(model=model, custom_llm_provider=custom_llm_provider)
+    try:
+        model_info: Final = get_model_info(model=model, custom_llm_provider=custom_llm_provider)
+    except Exception as exc:  # noqa: BLE001  # get_model_info raises bare Exception for unmapped models
+        logging.getLogger(__name__).warning(
+            "No pricing entry found for dashscope model=%s (%s); returning 0 cost",
+            model,
+            exc,
+        )
+        return 0.0, 0.0
+
     breakdown: Final = _extract_token_breakdown(usage)
+    if model_info.get("mode") == "embedding":
+        return _calculate_prompt_cost_embedding(breakdown, model_info), 0.0
+
     raw_tiers: Final = model_info.get("tiered_pricing")
     tiered_pricing: Final = raw_tiers if isinstance(raw_tiers, list) else None
     tier: Final = (

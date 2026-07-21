@@ -8870,7 +8870,12 @@ class ProviderConfigManager:
             from litellm.llms.dashscope.common_utils import (
                 get_dashscope_family_embedding_config,
             )
+            from litellm.llms.dashscope.embed.transformation_multimodal import (
+                DashScopeMultimodalEmbeddingConfig,
+            )
 
+            if DashScopeMultimodalEmbeddingConfig.is_multimodal_embedding(model):
+                return DashScopeMultimodalEmbeddingConfig()
             return get_dashscope_family_embedding_config(provider.value)
         elif litellm.LlmProviders.OVHCLOUD == provider:
             return litellm.OVHCloudEmbeddingConfig()
