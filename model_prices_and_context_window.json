@@ -81529,5 +81529,51 @@
         "thinking_always_on": false,
         "prompt_cache_min_tokens": 512,
         "source": "https://cloud.google.com/vertex-ai/generative-ai/pricing"
+    },
+    "dashscope/qwen3-rerank": {
+        "input_cost_per_token": 1e-7,
+        "output_cost_per_token": 0.0,
+        "litellm_provider": "dashscope",
+        "max_input_tokens": 32768,
+        "max_output_tokens": 32768,
+        "max_tokens": 32768,
+        "mode": "rerank",
+        "source": "https://help.aliyun.com/zh/model-studio/text-rerank-api"
+    },
+    "dashscope/multimodal-embedding-v1": {
+        "input_cost_per_token": 1e-07,
+        "input_cost_per_image_token": 1.5e-07,
+        "litellm_provider": "dashscope",
+        "mode": "embedding",
+        "output_cost_per_token": 0.0,
+        "source": "https://bailian.console.aliyun.com/cn-beijing/?tab=model#/model-market/detail/multimodal-embedding-v1",
+        "supports_embedding_image_input": true
+    },
+    "dashscope/tongyi-embedding-vision-plus": {
+        "input_cost_per_token": 9e-08,
+        "input_cost_per_image_token": 9e-08,
+        "litellm_provider": "dashscope",
+        "mode": "embedding",
+        "output_cost_per_token": 0.0,
+        "source": "https://modelstudio.console.alibabacloud.com/ap-southeast-1?tab=doc#/doc/?type=model&modelId=tongyi-embedding-vision-plus",
+        "supports_embedding_image_input": true
+    },
+    "dashscope/tongyi-embedding-vision-flash": {
+        "input_cost_per_token": 9e-08,
+        "input_cost_per_image_token": 3e-08,
+        "litellm_provider": "dashscope",
+        "mode": "embedding",
+        "output_cost_per_token": 0.0,
+        "source": "https://modelstudio.console.alibabacloud.com/ap-southeast-1?tab=doc#/doc/?type=model&modelId=tongyi-embedding-vision-flash",
+        "supports_embedding_image_input": true
+    },
+    "dashscope/qwen3-vl-embedding": {
+        "input_cost_per_token": 1e-07,
+        "input_cost_per_image_token": 2.58e-07,
+        "litellm_provider": "dashscope",
+        "mode": "embedding",
+        "output_cost_per_token": 0.0,
+        "source": "https://www.alibabacloud.com/help/en/model-studio/model-pricing",
+        "supports_embedding_image_input": true
     }
 }
