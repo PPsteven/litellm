@@ -83409,7 +83409,6 @@
         "supports_vision": true,
         "supports_xhigh_reasoning_effort": true
     },
-<<<<<<< HEAD
     "nebius/deepseek-ai/DeepSeek-V4.1-Flash-1017": {
         "max_input_tokens": 1048576,
         "input_cost_per_token": 3e-07,
@@ -87591,8 +87590,7 @@
         "supports_web_search": true,
         "supports_xhigh_reasoning_effort": true,
         "web_search_billing_unit": "per_query"
-||||||| parent of 508591d2fb6 (feat(dashscope): add pricing entries for multimodal embedding models)
-=======
+    },
     "dashscope/qwen3-rerank": {
         "input_cost_per_token": 1e-07,
         "output_cost_per_token": 0.0,
@@ -87638,6 +87636,5 @@
         "output_cost_per_token": 0.0,
         "source": "https://www.alibabacloud.com/help/en/model-studio/model-pricing",
         "supports_embedding_image_input": true
->>>>>>> 508591d2fb6 (feat(dashscope): add pricing entries for multimodal embedding models)
     }
 }

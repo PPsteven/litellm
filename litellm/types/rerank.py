@@ -7,7 +7,7 @@ https://docs.cohere.com/reference/rerank
 from collections.abc import Mapping, Sequence
 from typing import Final, Literal, overload
 
-from pydantic import ConfigDict, PrivateAttr, TypeAdapter, ValidationError
+from pydantic import ConfigDict, PrivateAttr, TypeAdapter, ValidationError, computed_field
 from typing_extensions import ReadOnly, Required, TypedDict
 
 from litellm.types.llms.base import LiteLLMBaseModel
@@ -133,6 +133,11 @@ class RerankResponse(LiteLLMBaseModel):
     @hidden_params.setter
     def hidden_params(self, hidden_params: dict[str, object]) -> None:  # mutable-ok: API requires mutation
         self._hidden_params = hidden_params
+
+    @computed_field
+    @property
+    def usage(self) -> RerankUsage | None:
+        return get_rerank_usage({"results": self.results, "meta": self.meta})
 
     @overload
     def __getitem__(self, key: Literal["id"]) -> str | None: ...

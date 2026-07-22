@@ -87590,7 +87590,7 @@
         "supports_web_search": true,
         "supports_xhigh_reasoning_effort": true,
         "web_search_billing_unit": "per_query"
-    ,
+    },
     "dashscope/qwen3-rerank": {
         "input_cost_per_token": 1e-07,
         "output_cost_per_token": 0.0,
