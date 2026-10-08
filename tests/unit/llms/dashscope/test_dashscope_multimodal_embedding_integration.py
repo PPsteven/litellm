@@ -55,7 +55,7 @@ def test_sync_multimodal_embedding():
     mock_http_handler.post.return_value = mock_response
 
     with patch(
-        "litellm.llms.custom_httpx.llm_http_handler._get_httpx_client",
+        "litellm.llms.custom_httpx.llm_http_handler.get_httpx_client",
         return_value=mock_http_handler,
     ):
         with patch(
@@ -142,7 +142,7 @@ def test_multimodal_embedding_api_error():
     mock_http_handler.post.return_value = mock_response
 
     with patch(
-        "litellm.llms.custom_httpx.llm_http_handler._get_httpx_client",
+        "litellm.llms.custom_httpx.llm_http_handler.get_httpx_client",
         return_value=mock_http_handler,
     ):
         with patch(
@@ -179,7 +179,7 @@ def test_multimodal_embedding_custom_api_base():
     vpc_base = "https://vpc.maas.aliyuncs.com/api/v1"
 
     with patch(
-        "litellm.llms.custom_httpx.llm_http_handler._get_httpx_client",
+        "litellm.llms.custom_httpx.llm_http_handler.get_httpx_client",
         return_value=mock_http_handler,
     ):
         with patch(
