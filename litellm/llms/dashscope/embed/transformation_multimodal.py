@@ -1,133 +1,157 @@
-"""
-Transform request/response for DashScope multimodal embeddings.
-Reference: https://help.aliyun.com/zh/model-studio/multimodal-embedding-api-reference
-"""
+"""Transform requests and responses for DashScope multimodal embeddings."""
 
-from typing import Optional, Union
+from collections.abc import Mapping, Sequence
+from typing import Final
 
 import httpx
+from pydantic import BaseModel, ConfigDict, TypeAdapter
 
 from litellm.litellm_core_utils.litellm_logging import Logging as LiteLLMLoggingObj
 from litellm.llms.base_llm.chat.transformation import BaseLLMException
 from litellm.llms.base_llm.embedding.transformation import BaseEmbeddingConfig
 from litellm.secret_managers.main import get_secret_str
 from litellm.types.llms.openai import AllEmbeddingInputValues, AllMessageValues
-from litellm.types.utils import EmbeddingResponse, Usage
+from litellm.types.utils import EmbeddingResponse, PromptTokensDetailsWrapper, Usage
 
 from ..common_utils import DashScopeError
 
-DEFAULT_API_BASE = "https://dashscope.aliyuncs.com/api/v1/services/embeddings/multimodal-embedding/multimodal-embedding"
+DEFAULT_API_BASE: Final = (
+    "https://dashscope.aliyuncs.com/api/v1/services/embeddings/multimodal-embedding/multimodal-embedding"
+)
+_CONTENT_BLOCK: Final = TypeAdapter(Mapping[str, object])
+_CONTENT_BLOCKS: Final = TypeAdapter(Sequence[Mapping[str, object]])
+
+
+class _TokenDetails(BaseModel):
+    model_config = ConfigDict(frozen=True)
+    image_tokens: int | None = None
+    text_tokens: int | None = None
+
+
+class _MultimodalUsage(BaseModel):
+    model_config = ConfigDict(frozen=True)
+    input_tokens: int = 0
+    total_tokens: int | None = None
+    image_tokens: int | None = None
+    input_tokens_details: _TokenDetails | None = None
+
+
+class _Embedding(BaseModel):
+    model_config = ConfigDict(frozen=True)
+    index: int | None = None
+    embedding: tuple[float, ...] = ()
+
+
+class _Output(BaseModel):
+    model_config = ConfigDict(frozen=True)
+    embeddings: tuple[_Embedding, ...] = ()
+
+
+class _MultimodalResponse(BaseModel):
+    model_config = ConfigDict(frozen=True)
+    output: _Output = _Output()
+    usage: _MultimodalUsage | None = None
+    request_id: str | None = None
+    code: str | None = None
+    message: str | None = None
 
 
 class DashScopeMultimodalEmbeddingConfig(BaseEmbeddingConfig):
     @staticmethod
     def is_multimodal_embedding(model: str) -> bool:
-        """Return True if the model name indicates a multimodal embedding model.
+        base: Final = model.rsplit("/", 1)[-1].lower()
+        return any(keyword in base for keyword in ("multimodal", "vl", "vision"))
 
-        A model is considered multimodal when its name (after stripping the
-        provider prefix) contains any of the following signals:
-          - "multimodal"  (e.g. multimodal-embedding-v1)
-          - "vl"          (e.g. qwen3-vl-embedding, qwen2.5-vl-embedding)
-          - "vision"      (e.g. tongyi-embedding-vision-flash)
-
-        This avoids maintaining a hardcoded allowlist: any future DashScope
-        multimodal embedding model that follows the naming convention will be
-        routed correctly without a code change.
-        """
-        base = model.split("/")[-1].lower() if "/" in model else model.lower()
-        return any(kw in base for kw in ("multimodal", "vl", "vision"))
-
-    def get_supported_openai_params(self, model: str) -> list[str]:
+    def get_supported_openai_params(self, model: str) -> list[str]:  # mutable-ok: base interface requires a list
         return ["dimensions"]
 
     def map_openai_params(
-        self, non_default_params: dict, optional_params: dict, model: str, drop_params: bool = False
-    ) -> dict:
-        if "dimensions" in non_default_params:
-            optional_params["dimension"] = non_default_params["dimensions"]
-        return optional_params
+        self,
+        non_default_params: Mapping[str, object],
+        optional_params: Mapping[str, object],
+        model: str,
+        drop_params: bool = False,
+    ) -> dict[str, object]:  # mutable-ok: base interface requires a dict
+        return {
+            **optional_params,
+            **({"dimension": non_default_params["dimensions"]} if "dimensions" in non_default_params else {}),
+        }
 
     def validate_environment(
         self,
-        headers: dict,
+        headers: Mapping[str, str],
         model: str,
-        messages: list[AllMessageValues],
-        optional_params: dict,
-        litellm_params: dict,
-        api_key: Optional[str] = None,
-        api_base: Optional[str] = None,
-    ) -> dict:
-        if api_key is None:
-            api_key = get_secret_str("DASHSCOPE_API_KEY")
-        if api_key is None:
+        messages: Sequence[AllMessageValues],
+        optional_params: Mapping[str, object],
+        litellm_params: Mapping[str, object],
+        api_key: str | None = None,
+        api_base: str | None = None,
+    ) -> dict[str, str]:  # mutable-ok: base interface requires a dict
+        resolved_key: Final = api_key if api_key is not None else get_secret_str("DASHSCOPE_API_KEY")
+        if resolved_key is None:
             raise ValueError(
                 "DashScope API key is required. Set 'DASHSCOPE_API_KEY' env var or pass api_key explicitly."
             )
-        return {"Content-Type": "application/json", "Authorization": f"Bearer {api_key}", **headers}
+        return {"Content-Type": "application/json", "Authorization": f"Bearer {resolved_key}", **headers}
 
     def get_complete_url(
         self,
-        api_base: Optional[str],
-        api_key: Optional[str],
+        api_base: str | None,
+        api_key: str | None,
         model: str,
-        optional_params: dict,
-        litellm_params: dict,
-        stream: Optional[bool] = None,
+        optional_params: Mapping[str, object],
+        litellm_params: Mapping[str, object],
+        stream: bool | None = None,
     ) -> str:
-        user_base = get_secret_str("DASHSCOPE_API_BASE")
+        user_base: Final = get_secret_str("DASHSCOPE_API_BASE")
         if user_base:
             return user_base
-        if api_base and "/compatible-mode/" in api_base:
+        if not api_base or "/compatible-mode/" in api_base:
             return DEFAULT_API_BASE
-        if api_base:
-            base = api_base.rstrip("/")
-            if base.endswith("/multimodal-embedding/multimodal-embedding"):
-                return base
-            if base.endswith("/multimodal-embedding"):
-                return base
-            return f"{base}/services/embeddings/multimodal-embedding/multimodal-embedding"
-        return DEFAULT_API_BASE
+        base: Final = api_base.rstrip("/")
+        if base.endswith("/multimodal-embedding"):
+            return base
+        return f"{base}/services/embeddings/multimodal-embedding/multimodal-embedding"
 
-    def _normalize_content_blocks(self, content: list) -> list:
-        """Convert OpenAI content blocks to DashScope native format."""
-        result = []
-        for block in content:
-            block_type = block.get("type")
-            if block_type == "text":
-                result.append({"text": block.get("text", "")})
-            elif block_type == "image_url":
-                image_url = block.get("image_url", {})
-                if isinstance(image_url, dict):
-                    image_url = image_url.get("url", "")
-                result.append({"image": image_url})
-            else:
-                result.append(block)
-        return result
+    def _normalize_content_block(self, block: Mapping[str, object]) -> Mapping[str, object]:
+        if block.get("type") == "text":
+            return {"text": block.get("text", "")}
+        if block.get("type") != "image_url":
+            return block
+        image_url: Final = block.get("image_url", {})
+        return {
+            "image": image_url
+            if isinstance(image_url, str)
+            else _CONTENT_BLOCK.validate_python(image_url).get("url", "")
+        }
 
-    def _normalize_input_item(self, item: Union[str, list, dict]) -> dict:
+    def _normalize_content_blocks(self, content: Sequence[Mapping[str, object]]) -> Sequence[Mapping[str, object]]:
+        return [self._normalize_content_block(block) for block in content]
+
+    def _normalize_input_item(self, item: object) -> Mapping[str, object]:
         if isinstance(item, str):
             return {"text": item}
         if isinstance(item, list):
-            blocks = self._normalize_content_blocks(item)
-            if len(blocks) == 1:
-                return blocks[0]
-            return {"content_list": blocks}
-        return item
+            blocks: Final = self._normalize_content_blocks(_CONTENT_BLOCKS.validate_python(item))
+            return blocks[0] if len(blocks) == 1 else {"content_list": blocks}
+        return _CONTENT_BLOCK.validate_python(item)
 
     def transform_embedding_request(
-        self, model: str, input: AllEmbeddingInputValues, optional_params: dict, headers: dict
-    ) -> dict:
-        inputs = input if isinstance(input, list) else [input]
-        contents = [self._normalize_input_item(item) for item in inputs]
-        body: dict = {"model": model, "input": {"contents": contents}}
-        params = {}
-        if "dimension" in optional_params:
-            params["dimension"] = optional_params["dimension"]
-        if "output_type" in optional_params:
-            params["output_type"] = optional_params["output_type"]
-        if params:
-            body["parameters"] = params
-        return body
+        self,
+        model: str,
+        input: AllEmbeddingInputValues,
+        optional_params: Mapping[str, object],
+        headers: Mapping[str, str],
+    ) -> dict[str, object]:  # mutable-ok: base interface requires a dict
+        inputs: Final[Sequence[object]] = input if isinstance(input, list) else [input]
+        parameters: Final = {
+            key: optional_params[key] for key in ("dimension", "output_type") if key in optional_params
+        }
+        return {
+            "model": model,
+            "input": {"contents": [self._normalize_input_item(item) for item in inputs]},
+            **({"parameters": parameters} if parameters else {}),
+        }
 
     def transform_embedding_response(
         self,
@@ -135,76 +159,64 @@ class DashScopeMultimodalEmbeddingConfig(BaseEmbeddingConfig):
         raw_response: httpx.Response,
         model_response: EmbeddingResponse,
         logging_obj: LiteLLMLoggingObj,
-        api_key: Optional[str],
-        request_data: dict,
-        optional_params: dict,
-        litellm_params: dict,
+        api_key: str | None,
+        request_data: Mapping[str, object],
+        optional_params: Mapping[str, object],
+        litellm_params: Mapping[str, object],
     ) -> EmbeddingResponse:
         try:
-            response_json = raw_response.json()
-        except ValueError as e:
+            response: Final = _MultimodalResponse.model_validate_json(raw_response.text)
+        except ValueError as error:
             raise DashScopeError(
-                status_code=raw_response.status_code, message=f"Failed to parse DashScope response as JSON: {str(e)}"
-            )
-        logging_obj.post_call(
+                status_code=raw_response.status_code, message=f"Failed to parse DashScope response as JSON: {error}"
+            ) from error
+        logging_obj.post_call(  # pyright: ignore[reportUnknownMemberType]  # upstream logging method is untyped
             input=request_data.get("input"),
             api_key=api_key,
             additional_args={"complete_input_dict": request_data},
-            original_response=response_json,
+            original_response=raw_response.text,
         )
-        if "code" in response_json:
-            raise DashScopeError(
-                status_code=raw_response.status_code, message=response_json.get("message", str(response_json))
-            )
-        output = response_json.get("output", {})
-        embeddings = output.get("embeddings", [])
-        model_response.object = "list"
-        model_response.data = [
-            {"object": "embedding", "index": emb.get("index", i), "embedding": emb.get("embedding", [])}
-            for i, emb in enumerate(embeddings)
+        if response.code is not None:
+            raise DashScopeError(status_code=raw_response.status_code, message=response.message or raw_response.text)
+        embeddings: Final = [
+            {
+                "object": "embedding",
+                "index": embedding.index if embedding.index is not None else index,
+                "embedding": list(embedding.embedding),
+            }
+            for index, embedding in enumerate(response.output.embeddings)
         ]
-        model_response.model = model
-        usage = response_json.get("usage") or {}
-        input_tokens = usage.get("input_tokens", 0)
-        total_tokens = usage.get("total_tokens", input_tokens)
-
-        text_tokens = None
-        image_tokens = None
-        if "input_tokens_details" in usage:
-            image_tokens = usage["input_tokens_details"].get("image_tokens")
-            text_tokens = usage["input_tokens_details"].get("text_tokens")
-        elif "image_tokens" in usage:
-            image_tokens = usage["image_tokens"]
-            text_tokens = input_tokens
-            input_tokens = input_tokens + image_tokens
-            total_tokens = max(total_tokens, input_tokens)
-
-        prompt_tokens_details = None
-        if image_tokens is not None or text_tokens is not None:
-            from litellm.types.utils import PromptTokensDetailsWrapper
-
-            prompt_tokens_details = PromptTokensDetailsWrapper(
-                image_tokens=image_tokens,
-                text_tokens=text_tokens,
-            )
-
-        setattr(
-            model_response,
-            "usage",
-            Usage(
-                prompt_tokens=input_tokens,
-                completion_tokens=0,
-                total_tokens=total_tokens,
-                prompt_tokens_details=prompt_tokens_details,
-            ),
+        usage: Final = response.usage or _MultimodalUsage()
+        details: Final = usage.input_tokens_details
+        image_tokens: Final = details.image_tokens if details is not None else usage.image_tokens
+        text_tokens: Final = (
+            details.text_tokens if details is not None else usage.input_tokens if image_tokens is not None else None
         )
-        if "request_id" in response_json:
-            setattr(model_response, "id", response_json["request_id"])
-        return model_response
+        input_tokens: Final = usage.input_tokens + (image_tokens or 0) if details is None else usage.input_tokens
+        reported_total: Final = usage.total_tokens if usage.total_tokens is not None else usage.input_tokens
+        total_tokens: Final = (
+            max(reported_total, input_tokens) if details is None and image_tokens is not None else reported_total
+        )
+        return model_response.model_copy(
+            update={
+                "object": "list",
+                "data": embeddings,
+                "model": model,
+                "usage": Usage(
+                    prompt_tokens=input_tokens,
+                    completion_tokens=0,
+                    total_tokens=total_tokens,
+                    prompt_tokens_details=(
+                        PromptTokensDetailsWrapper(image_tokens=image_tokens, text_tokens=text_tokens)
+                        if image_tokens is not None or text_tokens is not None
+                        else None
+                    ),
+                ),
+                **({"id": response.request_id} if response.request_id is not None else {}),
+            }
+        )
 
     def get_error_class(
-        self, error_message: str, status_code: int, headers: Union[dict, httpx.Headers]
+        self, error_message: str, status_code: int, headers: Mapping[str, str] | httpx.Headers
     ) -> BaseLLMException:
-        if isinstance(headers, dict):
-            headers = httpx.Headers(headers)
-        return DashScopeError(status_code=status_code, message=error_message, headers=headers)
+        return DashScopeError(status_code=status_code, message=error_message, headers=httpx.Headers(headers))

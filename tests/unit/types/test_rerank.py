@@ -16,3 +16,9 @@ def test_rerank_response_keeps_result_order_and_null_meta_fields() -> None:
     }
 
     assert RerankResponse(**payload).model_dump() == payload
+
+
+def test_rerank_usage_preserves_output_tokens() -> None:
+    response: Final = RerankResponse(meta={"tokens": {"input_tokens": 7, "output_tokens": 3}})
+
+    assert response.usage == {"prompt_tokens": 7, "completion_tokens": 3, "total_tokens": 10}
