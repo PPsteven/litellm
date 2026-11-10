@@ -1,0 +1,20 @@
+FROM ghcr.io/berriai/litellm:v1.109.0-rc.1@sha256:76cd1eb5677b7934602715f1d483b21134ec9080dbc9a700530fe97d7fbb5349
+
+ARG PATCH_VERSION
+ARG VCS_REF
+
+ENV LITELLM_RELEASE_TAG=v1.109.0-rc.1
+
+LABEL org.opencontainers.image.version="${PATCH_VERSION}" \
+    org.opencontainers.image.revision="${VCS_REF}" \
+    org.opencontainers.image.source="https://github.com/PPsteven/litellm" \
+    io.litellm.upstream.ref="v1.109.0-rc.1" \
+    io.litellm.upstream.revision="7f88a33e8958eaa362751c6926dfb878c93d9fc3"
+
+COPY litellm/llms/dashscope/cost_calculator.py /app/.venv/lib/python3.13/site-packages/litellm/llms/dashscope/cost_calculator.py
+COPY litellm/llms/dashscope/embed/__init__.py /app/.venv/lib/python3.13/site-packages/litellm/llms/dashscope/embed/__init__.py
+COPY litellm/llms/dashscope/embed/transformation_multimodal.py /app/.venv/lib/python3.13/site-packages/litellm/llms/dashscope/embed/transformation_multimodal.py
+COPY litellm/llms/dashscope/rerank/transformation.py /app/.venv/lib/python3.13/site-packages/litellm/llms/dashscope/rerank/transformation.py
+COPY litellm/types/rerank.py /app/.venv/lib/python3.13/site-packages/litellm/types/rerank.py
+COPY litellm/utils.py /app/.venv/lib/python3.13/site-packages/litellm/utils.py
+COPY litellm/model_prices_and_context_window_backup.json /app/.venv/lib/python3.13/site-packages/litellm/model_prices_and_context_window_backup.json
