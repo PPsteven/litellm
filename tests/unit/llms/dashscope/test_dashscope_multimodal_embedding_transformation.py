@@ -3,14 +3,10 @@ Unit tests for DashScope multimodal embedding transformation.
 """
 
 import json
-import os
-import sys
 from unittest.mock import MagicMock, patch
 
 import httpx
 import pytest
-
-sys.path.insert(0, os.path.abspath("../../../../.."))
 
 from litellm.llms.dashscope.common_utils import DashScopeError
 from litellm.llms.dashscope.embed.transformation_multimodal import (
@@ -24,27 +20,19 @@ from litellm.types.utils import EmbeddingResponse
 
 
 def test_is_multimodal_embedding_vision_flash():
-    assert DashScopeMultimodalEmbeddingConfig.is_multimodal_embedding(
-        "tongyi-embedding-vision-flash"
-    ) is True
+    assert DashScopeMultimodalEmbeddingConfig.is_multimodal_embedding("tongyi-embedding-vision-flash") is True
 
 
 def test_is_multimodal_embedding_vision_plus():
-    assert DashScopeMultimodalEmbeddingConfig.is_multimodal_embedding(
-        "tongyi-embedding-vision-plus"
-    ) is True
+    assert DashScopeMultimodalEmbeddingConfig.is_multimodal_embedding("tongyi-embedding-vision-plus") is True
 
 
 def test_is_multimodal_embedding_text():
-    assert DashScopeMultimodalEmbeddingConfig.is_multimodal_embedding(
-        "text-embedding-v4"
-    ) is False
+    assert DashScopeMultimodalEmbeddingConfig.is_multimodal_embedding("text-embedding-v4") is False
 
 
 def test_is_multimodal_embedding_with_prefix():
-    assert DashScopeMultimodalEmbeddingConfig.is_multimodal_embedding(
-        "host/tongyi-embedding-vision-flash"
-    ) is True
+    assert DashScopeMultimodalEmbeddingConfig.is_multimodal_embedding("host/tongyi-embedding-vision-flash") is True
 
 
 # === 2. URL 拼接 ===
@@ -148,9 +136,7 @@ def test_normalize_input_item_dict_text():
 
 def test_normalize_input_item_dict_image():
     config = DashScopeMultimodalEmbeddingConfig()
-    result = config._normalize_input_item(
-        [{"type": "image_url", "image_url": {"url": "https://img.jpg"}}]
-    )
+    result = config._normalize_input_item([{"type": "image_url", "image_url": {"url": "https://img.jpg"}}])
     assert result == {"image": "https://img.jpg"}
 
 
@@ -232,11 +218,7 @@ def test_transform_embedding_request_with_dimension():
 def test_transform_embedding_response_success():
     config = DashScopeMultimodalEmbeddingConfig()
     payload = {
-        "output": {
-            "embeddings": [
-                {"index": 0, "embedding": [0.1, 0.2, 0.3], "type": "text"}
-            ]
-        },
+        "output": {"embeddings": [{"index": 0, "embedding": [0.1, 0.2, 0.3], "type": "text"}]},
         "usage": {"input_tokens": 10, "total_tokens": 10},
         "request_id": "mock-request-id",
     }

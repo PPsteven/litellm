@@ -4,14 +4,10 @@ Integration tests for DashScope multimodal embedding end-to-end flow.
 
 import asyncio
 import json
-import os
-import sys
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import httpx
 import pytest
-
-sys.path.insert(0, os.path.abspath("../../../../.."))
 
 import litellm
 from litellm.llms.custom_httpx.llm_http_handler import BaseLLMHTTPHandler
@@ -20,11 +16,7 @@ from litellm.llms.dashscope.embed.transformation_multimodal import DEFAULT_API_B
 from litellm.types.utils import EmbeddingResponse
 
 MOCK_SUCCESS_RESPONSE = {
-    "output": {
-        "embeddings": [
-            {"index": 0, "embedding": [0.1, 0.2, 0.3], "type": "text"}
-        ]
-    },
+    "output": {"embeddings": [{"index": 0, "embedding": [0.1, 0.2, 0.3], "type": "text"}]},
     "usage": {"input_tokens": 10, "total_tokens": 10},
     "request_id": "mock-request-id",
 }

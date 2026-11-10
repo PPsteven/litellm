@@ -258,7 +258,7 @@ class DashScopeRerankConfig(BaseRerankConfig):
             or billed_units is None
         ):
             return 0.0, 0.0
-        total_tokens = billed_units.get("total_tokens")
+        total_tokens: Final = billed_units.get("total_tokens")
         if total_tokens is None:
             return 0.0, 0.0
         return model_info["input_cost_per_token"] * total_tokens, 0.0

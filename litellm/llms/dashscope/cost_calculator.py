@@ -107,7 +107,7 @@ def _tier_rates(model_info: ModelInfo, tier: Mapping[str, object]) -> TokenRates
 
 def _bill(breakdown: TokenBreakdown, rates: TokenRates) -> tuple[float, float]:
     prompt_cost: Final = (
-        (breakdown.text_tokens * rates.input_rate)
+        ((breakdown.text_tokens + breakdown.image_tokens) * rates.input_rate)
         + (breakdown.cached_tokens * rates.cache_read_rate)
         + (breakdown.cache_creation_tokens * rates.cache_creation_rate)
     )
@@ -119,7 +119,9 @@ def _bill(breakdown: TokenBreakdown, rates: TokenRates) -> tuple[float, float]:
 
 def _calculate_prompt_cost_embedding(breakdown: TokenBreakdown, model_info: ModelInfo) -> float:
     text_unit_price: Final = float(model_info.get("input_cost_per_token") or 0.0)
-    image_unit_price: Final = _flat_rate(model_info.get("input_cost_per_image_token"), model_info.get("input_cost_per_token"))
+    image_unit_price: Final = _flat_rate(
+        model_info.get("input_cost_per_image_token"), model_info.get("input_cost_per_token")
+    )
     return (breakdown.text_tokens * text_unit_price) + (breakdown.image_tokens * image_unit_price)
 
 
