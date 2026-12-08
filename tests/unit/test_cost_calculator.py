@@ -11707,7 +11707,6 @@ def test_per_call_custom_prices_keep_the_regional_and_speed_multipliers(
     )
 
     assert response._hidden_params["response_cost"] == pytest.approx((1000 * 2e-06 + 1000 * 4e-06) * multiplier)
-||||||| parent of 8417eac4649 (fix(dashscope): fix zero cost and zero token logging for qwen3-rerank)
 
 
 def test_rerank_response_usage_computed_field_from_tokens():

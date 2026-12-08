@@ -1,15 +1,15 @@
-FROM ghcr.io/berriai/litellm:v1.109.0-rc.1@sha256:76cd1eb5677b7934602715f1d483b21134ec9080dbc9a700530fe97d7fbb5349
+FROM ghcr.io/berriai/litellm:v1.110.4@sha256:9dbbba55062a27a8ea0622477bdd2a6e6a07c3e093dd4da536d8e72d3e693981
 
 ARG PATCH_VERSION
 ARG VCS_REF
 
-ENV LITELLM_RELEASE_TAG=v1.109.0-rc.1
+ENV LITELLM_RELEASE_TAG=v1.110.4
 
 LABEL org.opencontainers.image.version="${PATCH_VERSION}" \
     org.opencontainers.image.revision="${VCS_REF}" \
     org.opencontainers.image.source="https://github.com/PPsteven/litellm" \
-    io.litellm.upstream.ref="v1.109.0-rc.1" \
-    io.litellm.upstream.revision="7f88a33e8958eaa362751c6926dfb878c93d9fc3"
+    io.litellm.upstream.ref="v1.110.4" \
+    io.litellm.upstream.revision="92f40556109b96aba18581d0737c48c4f94c9c3a"
 
 COPY litellm/llms/dashscope/cost_calculator.py /app/.venv/lib/python3.13/site-packages/litellm/llms/dashscope/cost_calculator.py
 COPY litellm/llms/dashscope/embed/__init__.py /app/.venv/lib/python3.13/site-packages/litellm/llms/dashscope/embed/__init__.py

@@ -70,6 +70,24 @@ To stop the running containers, use the following command:
 docker compose down
 ```
 
+## Release patch image
+
+Build `release-1208` from the pinned upstream `v1.110.4` amd64 image with the committed Python patches
+
+```bash
+PATCH_REF=$(git rev-parse HEAD)
+PATCH_VERSION="v1.110.4-galbot-patch-$(git rev-parse --short=10 HEAD)"
+PATCH_IMAGE="bj-base-acr-registry-vpc.cn-beijing.cr.aliyuncs.com/galbot/litellm:${PATCH_VERSION}"
+docker build --platform linux/amd64 \
+  -f docker/Dockerfile.release-patch \
+  --build-arg PATCH_VERSION="${PATCH_VERSION}" \
+  --build-arg VCS_REF="${PATCH_REF}" \
+  -t "${PATCH_IMAGE}" .
+docker push "${PATCH_IMAGE}"
+```
+
+Run from a clean checkout at the intended commit. The registry requires network access from its VPC and an authenticated Docker client
+
 ## Embedded LiteAdmin MCP
 
 Source builds containing embedded LiteAdmin MCP can serve it at `/admin/mcp` on the existing LiteLLM port. This capability is unreleased. Keep your existing database, master key, and proxy configuration, then add these settings to the serving container's environment:
