@@ -847,3 +847,25 @@ def test_stream_event_dict_reads_still_miss_absent_keys():
     assert "sequence_number" not in event
     with pytest.raises(KeyError):
         event["sequence_number"]
+
+
+
+def test_a_reasoning_text_part_built_with_the_deprecated_reasoning_field_carries_it_as_text() -> None:
+    part = ContentPartDonePartReasoningText.model_validate({"type": "reasoning_text", "reasoning": "a persimmon"})
+
+    assert (part.model_dump(), part.reasoning) == ({"type": "reasoning_text", "text": "a persimmon"}, "a persimmon")
+
+
+def test_a_reasoning_text_part_keeps_its_text_when_the_deprecated_reasoning_field_is_also_sent() -> None:
+    part = ContentPartDonePartReasoningText.model_validate(
+        {"type": "reasoning_text", "text": "a persimmon", "reasoning": "a quince"}
+    )
+
+    assert (part.model_dump(), part.reasoning) == ({"type": "reasoning_text", "text": "a persimmon"}, "a persimmon")
+
+
+def test_writing_the_deprecated_reasoning_attribute_of_a_reasoning_text_part_rewrites_its_text() -> None:
+    part = ContentPartDonePartReasoningText(type="reasoning_text", text="a persimmon")
+    part.reasoning = "a quince"
+
+    assert part.model_dump() == {"type": "reasoning_text", "text": "a quince"}
