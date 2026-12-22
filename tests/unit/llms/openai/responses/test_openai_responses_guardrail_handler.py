@@ -5408,6 +5408,34 @@ class TestRefusalPartsReachTextGuardrails:
         ]
 
     @pytest.mark.asyncio
+    async def test_reasoning_text_guardrail_rewrites_spec_and_legacy_fields(self) -> None:
+        position: Final = {"item_id": "rs_1", "output_index": 0, "content_index": 0}
+        legacy_part: Final = {"type": "reasoning_text", "reasoning": "Jane"}
+        events: Final = [
+            {"type": ResponsesAPIStreamEvents.CONTENT_PART_DONE, "part": dict(legacy_part), **position},
+            {
+                "type": ResponsesAPIStreamEvents.RESPONSE_COMPLETED,
+                "response": {
+                    "output": [{"type": "message", "content": [dict(legacy_part)]}],
+                },
+            },
+        ]
+
+        await OpenAIResponsesHandler().process_output_streaming_response(
+            responses_so_far=events,
+            guardrail_to_apply=NameMaskingGuardrail(guardrail_name="test"),
+            litellm_logging_obj=None,
+            deliver_ended_stream_rewrites=True,
+        )
+
+        assert events[0]["part"] == {"type": "reasoning_text", "reasoning": "[NAME]", "text": "[NAME]"}
+        assert events[1]["response"]["output"][0]["content"][0] == {
+            "type": "reasoning_text",
+            "reasoning": "[NAME]",
+            "text": "[NAME]",
+        }
+
+    @pytest.mark.asyncio
     async def test_cut_refusal_stream_carries_the_rewrite(self) -> None:
         position: Final = {"item_id": "msg_123", "output_index": 0, "content_index": 0}
         events: Final = [

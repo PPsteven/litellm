@@ -12,6 +12,7 @@ import litellm
 from litellm.types.llms.openai import (
     ContentPartDoneEvent,
     ContentPartDonePartOutputText,
+    ContentPartDonePartReasoningText,
     HttpxBinaryResponseContent,
     OpenAIChatCompletionLogprobsContent,
     OpenAIModerationResponse,

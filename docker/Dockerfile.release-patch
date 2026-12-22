@@ -18,3 +18,8 @@ COPY litellm/llms/dashscope/rerank/transformation.py /app/.venv/lib/python3.13/s
 COPY litellm/types/rerank.py /app/.venv/lib/python3.13/site-packages/litellm/types/rerank.py
 COPY litellm/utils.py /app/.venv/lib/python3.13/site-packages/litellm/utils.py
 COPY litellm/model_prices_and_context_window_backup.json /app/.venv/lib/python3.13/site-packages/litellm/model_prices_and_context_window_backup.json
+COPY litellm/llms/bigmodel/responses/transformation.py /app/.venv/lib/python3.13/site-packages/litellm/llms/bigmodel/responses/transformation.py
+COPY litellm/llms/openai/responses/guardrail_translation/handler.py /app/.venv/lib/python3.13/site-packages/litellm/llms/openai/responses/guardrail_translation/handler.py
+COPY litellm/llms/volcengine/responses/transformation.py /app/.venv/lib/python3.13/site-packages/litellm/llms/volcengine/responses/transformation.py
+COPY litellm/responses/streaming_iterator.py /app/.venv/lib/python3.13/site-packages/litellm/responses/streaming_iterator.py
+COPY litellm/types/llms/openai.py /app/.venv/lib/python3.13/site-packages/litellm/types/llms/openai.py

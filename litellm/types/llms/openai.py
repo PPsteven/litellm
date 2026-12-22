@@ -73,6 +73,8 @@ from pydantic import (
     PrivateAttr,
     SerializeAsAny,
     SerializerFunctionWrapHandler,
+    TypeAdapter,
+    ValidationError,
     field_serializer,
     field_validator,
     model_serializer,

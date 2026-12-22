@@ -583,7 +583,13 @@ def _scanned_text_field(item: Mapping[str, object]) -> str:
 
 
 def _content_part_text_field(part: object) -> str:
-    return "refusal" if stream_item_field(part, "type") == "refusal" else "text"
+    if stream_item_field(part, "type") == "refusal":
+        return "refusal"
+    if stream_item_field(part, "type") == "reasoning_text" and not isinstance(
+        stream_item_field(part, "text"), str
+    ):
+        return "reasoning"
+    return "text"
 
 
 def _has_writable_field(part: object, field: str) -> bool:
@@ -1475,9 +1481,17 @@ class OpenAIResponsesHandler(BaseTranslation):
 
     @staticmethod
     def _write_content_part_text(part: object, text: str) -> None:
-        field: Final = _content_part_text_field(part)
-        if _has_writable_field(part, field):
-            OpenAIResponsesHandler._write_event_field(part, field, text)
+        if stream_item_field(part, "type") == "reasoning_text":
+            fields: Final = tuple(
+                field
+                for field in ("text", "reasoning")
+                if field == "text" or isinstance(stream_item_field(part, field), str)
+            )
+        else:
+            fields = (_content_part_text_field(part),)
+        for field in fields:
+            if _has_writable_field(part, field):
+                OpenAIResponsesHandler._write_event_field(part, field, text)
 
     @staticmethod
     def _write_compaction_summary(item: object, summary: str) -> None:
